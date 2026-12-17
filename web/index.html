@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MapAgent</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23dbe8ff'/%3E%3Cpath d='M9 23 23 9m-10 0h10v10' fill='none' stroke='%23194987' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/web/styles.css?v=20261216b" />
+  </head>
+  <body>
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="ico-route" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2"/><path d="M8 17h6a4 4 0 0 0 0-8H9m3-3L9 9l3 3"/></symbol>
+      <symbol id="ico-sliders" viewBox="0 0 24 24"><path d="M5 4v6m0 4v6M12 4v10m0 4v2m7-16v2m0 4v10M3 10h4m3 8h4m3-12h4"/></symbol>
+      <symbol id="ico-location" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+      <symbol id="ico-new" viewBox="0 0 24 24"><path d="M20 12v7H4V5h10m4-3v8m-4-4h8"/></symbol>
+      <symbol id="ico-demo" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m2-6a6 6 0 1 0-8 0l1 1h6z"/></symbol>
+      <symbol id="ico-send" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+      <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="ico-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+      <symbol id="ico-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="ico-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/></symbol>
+      <symbol id="ico-details" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
+      <symbol id="ico-retry" viewBox="0 0 24 24"><path d="M19 6v5h-5m5 0a7 7 0 1 0-1 6"/></symbol>
+      <symbol id="ico-like" viewBox="0 0 24 24"><path d="M7 20H4V10h3m0 10V10l4-7c2 0 2 1 2 3l-1 4h5a3 3 0 0 1 3 3l-2 6a2 2 0 0 1-2 1z"/></symbol>
+      <symbol id="ico-dislike" viewBox="0 0 24 24"><path d="M7 4H4v10h3m0-10v10l4 7c2 0 2-1 2-3l-1-4h5a3 3 0 0 0 3-3l-2-6a2 2 0 0 0-2-1z"/></symbol>
+    </svg>
+
+    <main class="shell">
+      <section class="control-pane" aria-label="路线对话">
+        <header class="brand">
+          <div class="brand-title">
+            <span class="brand-icon" aria-hidden="true">↗</span>
+            <h1>MapAgent</h1>
+          </div>
+          <div class="brand-tools">
+            <span id="statusBadge" class="sr-only" role="status"></span>
+            <button id="clearBtn" class="tool-button" type="button" title="新对话" aria-label="新对话">
+              <svg aria-hidden="true"><use href="#ico-new"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="chatLog" class="chat-log" role="log" aria-label="聊天记录" aria-relevant="additions text"></div>
+
+        <form id="routeForm" class="composer" novalidate>
+          <div id="tripPanel" class="tool-panel" role="region" aria-label="目的地和途经点" hidden>
+            <label class="field">
+              <span>目的地</span>
+              <input id="destinationInput" type="text" placeholder="留空时从对话识别" />
+            </label>
+            <div class="waypoint-heading">
+              <h2 id="waypointsLabel">途经点</h2>
+              <button id="addWaypointBtn" class="tool-button" type="button" title="添加途经点" aria-label="添加途经点">
+                <svg aria-hidden="true"><use href="#ico-plus"/></svg>
+              </button>
+            </div>
+            <ol id="waypointList" class="waypoint-list" aria-labelledby="waypointsLabel"></ol>
+          </div>
+
+          <div id="preferencesPanel" class="tool-panel" role="region" aria-label="路线偏好和要求" hidden>
+            <label class="field">
+              <span>路线偏好</span>
+              <select id="preferenceInput">
+                <option value="">根据需求选择</option>
+                <option value="fastest">时间优先</option>
+                <option value="shortest">距离优先</option>
+                <option value="cheapest">通行费优先</option>
+                <option value="min_traffic_lights">尽量少红绿灯</option>
+              </select>
+            </label>
+            <div class="location-fields">
+              <label class="field">
+                <span>到达时限（分钟）</span>
+                <input id="arrivalDeadlineInput" type="number" min="1" max="1440" step="1" placeholder="不限" />
+              </label>
+              <label class="field">
+                <span>通行费上限（元）</span>
+                <input id="budgetInput" type="number" min="0" step="0.01" placeholder="不限" />
+              </label>
+            </div>
+            <label class="field">
+              <span>车辆类型</span>
+              <select id="vehicleInput" aria-describedby="vehicleHint">
+                <option value="">未指定</option>
+                <option value="sedan">小客车</option>
+                <option value="ev">电动汽车</option>
+                <option value="truck">货车</option>
+              </select>
+            </label>
+            <p id="vehicleHint" class="field-hint" hidden>货车的限高、限重和通行管制需确认后才能推荐路线。</p>
+            <div class="avoid-options">
+              <label><input id="avoidHighwaysInput" type="checkbox" /> 避免高速</label>
+              <label><input id="avoidTollsInput" type="checkbox" /> 避免收费</label>
+            </div>
+            <label class="field">
+              <span>避让道路</span>
+              <input id="avoidRoadsInput" type="text" placeholder="多个路名用逗号分隔" />
+            </label>
+          </div>
+
+          <div id="locationPanel" class="tool-panel" role="region" aria-label="出发位置" hidden>
+            <div class="gps-row">
+              <label class="field">
+                <span>出发地</span>
+                <input id="originInput" type="search" placeholder="输入地名、详细地址或经纬度" autocomplete="off"
+                       maxlength="120" aria-describedby="addressText" aria-controls="originChoices" />
+                <input id="gpsInput" type="hidden" />
+              </label>
+              <button id="locateBtn" class="tool-button" type="button" title="重新定位" aria-label="重新定位">
+                <svg aria-hidden="true"><use href="#ico-location"/></svg>
+              </button>
+            </div>
+            <p id="addressText" class="address-text" role="status">正在获取起点，也可以手动填写。</p>
+            <div id="originChoices" class="origin-choices" role="group" aria-label="出发地候选" hidden></div>
+          </div>
+
+          <div class="composer-box">
+            <label class="sr-only" for="queryInput">出行需求</label>
+            <textarea id="queryInput" rows="2" maxlength="4000" placeholder="我想去徒步，附近有什么好去处？" aria-describedby="composerHint"></textarea>
+            <p id="composerHint" class="sr-only">可输入目的地、天气条件、续航和其他要求。回车发送，Shift 加回车换行。</p>
+            <div class="composer-tools">
+              <button id="tripTool" class="tool-button" type="button" title="目的地和途经点" aria-label="目的地和途经点" aria-controls="tripPanel" aria-expanded="false">
+                <svg aria-hidden="true"><use href="#ico-route"/></svg>
+              </button>
+              <button id="preferencesTool" class="tool-button" type="button" title="路线偏好和要求" aria-label="路线偏好和要求" aria-controls="preferencesPanel" aria-expanded="false">
+                <svg aria-hidden="true"><use href="#ico-sliders"/></svg>
+              </button>
+              <button id="locationTool" class="tool-button" type="button" title="出发位置" aria-label="出发位置" aria-controls="locationPanel" aria-expanded="false">
+                <svg aria-hidden="true"><use href="#ico-location"/></svg>
+              </button>
+              <button id="demoBtn" class="tool-button" type="button" title="填入示例" aria-label="填入示例">
+                <svg aria-hidden="true"><use href="#ico-demo"/></svg>
+              </button>
+              <span id="originHint" class="origin-hint" role="status" hidden>深圳演示起点</span>
+              <button id="submitBtn" class="tool-button send-button" type="submit" title="发送" aria-label="发送">
+                <svg aria-hidden="true"><use href="#ico-send"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="routeMap" class="map-pane" aria-label="地图" tabindex="-1">
+        <div id="map"></div>
+        <img id="staticMap" class="static-map hidden" alt="地图" />
+        <svg id="fallbackMap" class="fallback-map hidden" role="img" aria-label="路线示意图"></svg>
+        <div id="mapStatus" class="map-status hidden" role="status"></div>
+        <button id="mapRetryBtn" class="tool-button map-retry hidden" type="button" title="重新加载地图" aria-label="重新加载地图">
+          <svg aria-hidden="true"><use href="#ico-retry"/></svg>
+        </button>
+      </section>
+    </main>
+    <script src="/web/app.js?v=20261216b"></script>
+  </body>
+</html>

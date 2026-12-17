@@ -1,0 +1,171 @@
+<view class="trip">
+  <!-- Initial camera only: leave space below the campus for the chat panel. -->
+  <map wx:if="{{!mapPreview && !mapFailed}}" class="map" id="trip-map" latitude="{{mapCenter.latitude}}" longitude="{{mapCenter.longitude}}" scale="{{mapCenter.scale}}"
+    style="{{gpsFocus && sheet !== 'closed' ? 'height:calc(100% - ' + (sheetHeight + keyboard) + 'px)' : ''}}"
+    enable-scroll="{{true}}" enable-zoom="{{true}}" markers="{{mapMarkers}}" circles="{{gpsCircles}}" polyline="{{route ? route.lines : []}}"
+    bindregionchange="regionChanged" bindmarkertap="markerTapped" bindcallouttap="markerTapped" binderror="mapError" />
+  <image wx:elif="{{mapPreview && !mapPreviewFailed}}" class="map" src="{{mapPreview}}" mode="aspectFit"
+    style="{{sheet !== 'closed' ? 'height:calc(100% - ' + (sheetHeight + keyboard) + 'px)' : ''}}" binderror="mapPreviewError" />
+  <view wx:else class="map-fallback">
+    <image src="/assets/pearl-river.jpg" mode="aspectFill" />
+    <view>地图暂时不可用，仍可聊天规划</view>
+  </view>
+  <view class="top {{moving ? 'hidden' : ''}}">
+    <view class="origin-bar">
+      <view class="line">
+        <image class="field-icon" src="/assets/start.svg" />
+        <view class="field-copy">
+          <label class="field-name" for="origin">出发地</label>
+          <input id="origin" class="origin" type="text" placeholder="输入出发地" placeholder-class="hint" value="{{origin}}" disabled="{{!!busy}}"
+            maxlength="120" bindinput="editOrigin" adjust-position="{{false}}" bindkeyboardheightchange="keyboardChanged" confirm-type="search" bindconfirm="searchOrigin" />
+        </view>
+        <button class="clear-origin" wx:if="{{origin}}" bindtap="clearOrigin" disabled="{{!!busy}}" aria-label="清空出发地">
+          <image src="/assets/circle-x.svg" />
+        </button>
+        <button class="tool" wx:if="{{!origin}}" bindtap="locate" disabled="{{!!busy}}" aria-label="使用当前位置">
+          <image src="/assets/locate.svg" />当前位置
+        </button>
+        <button class="tool" wx:elif="{{!coord}}" bindtap="searchOrigin" disabled="{{!!busy}}" aria-label="搜索出发地">
+          <image src="/assets/search.svg" />搜索
+        </button>
+      </view>
+      <view class="address" wx:if="{{address}}">{{address}}</view>
+    </view>
+    <button wx:if="{{mapPreview && !keyboard && sheet !== 'expanded'}}" class="fit map-toggle" bindtap="reframe">交互地图</button>
+    <button wx:elif="{{pins.length && !mapFailed && !keyboard && sheet !== 'expanded'}}" class="fit" bindtap="reframe" aria-label="查看全部地点">
+      <image src="/assets/reframe.svg" />
+    </button>
+  </view>
+
+  <button class="reopen" wx:if="{{sheet === 'closed'}}" bindtap="restore" aria-label="打开出行聊天">
+    <view class="owl"><image src="/assets/campus-owl.png" /></view>
+    <text>出行管家</text><image class="up" src="/assets/unfold.svg" />
+  </button>
+  <view class="sheet {{sheet}} {{moving || sheet === 'closed' ? 'hidden' : ''}} {{keyboard ? 'typing' : ''}}"
+    style="height:{{sheetHeight}}px;bottom:{{keyboard}}px">
+    <view class="sheet-head" bindtouchstart="grabStart" bindtouchend="grabEnd">
+      <view class="grip"></view>
+      <view class="owl {{prompt ? 'find' : route ? 'atlas' : local ? 'light' : ''}}" aria-hidden="true">
+        <image src="/assets/campus-owl.png" />
+      </view>
+      <view class="identity">
+        <view class="name">出行管家</view>
+        <view class="date">{{today.date}}</view>
+      </view>
+      <button class="tool-icon" wx:if="{{messages.length || prompt || error}}" bindtap="newChat" disabled="{{!!busy}}" aria-label="新对话">
+        <image src="/assets/newchat.svg" />
+      </button>
+      <button class="tool-icon" bindtap="expand" aria-label="{{sheet === 'expanded' ? '缩小聊天' : '展开聊天'}}">
+        <image src="{{sheet === 'expanded' ? '/assets/shrink.svg' : '/assets/expand.svg'}}" />
+      </button>
+      <button class="tool-icon" bindtap="minimize" aria-label="收起聊天"><image src="/assets/closechat.svg" /></button>
+    </view>
+
+    <scroll-view class="stream" scroll-y="{{true}}" scroll-into-view="{{scrollTarget}}" scroll-with-animation="{{true}}">
+      <view class="thread">
+        <view class="welcome" wx:if="{{!messages.length && !prompt && !busy && !error}}">
+          <view class="hello">今天去哪儿？</view>
+          <view class="daily">{{today.tip}}</view>
+        </view>
+        <view wx:for="{{messages}}" wx:key="id" id="{{index === messages.length - 1 ? 'latest' : 'turn-' + index}}"
+          class="message {{item.side}}"><view class="bubble">{{item.text}}</view></view>
+        <view id="reply" class="{{route ? 'route-reply' : ''}}">
+          <view wx:if="{{busy}}" class="bubble busy">{{busy}}…</view>
+          <view wx:if="{{error}}" class="notice {{waitingOrigin && !retryable ? 'question' : ''}}">
+            <text class="notice-message">{{error}}</text>
+            <button class="retry" wx:if="{{retryable}}" bindtap="retry">重试</button>
+          </view>
+          <view wx:if="{{local}}" class="reminder">
+            <view class="note-label">{{local.summary ? '本地识别 · ' + local.summary : '行前准备'}}</view>
+            <view>{{local.tip}}</view>
+            <view class="muted" wx:if="{{retryable}}">尚未获取实时天气、路况或可导航路线。</view>
+          </view>
+          <view class="places {{coord ? 'places-end' : 'places-start'}}" wx:if="{{prompt}}">
+            <view class="bubble">{{prompt}}</view>
+            <button class="place {{highlighted === index ? 'selected' : ''}}" wx:for="{{options}}" wx:key="location"
+              id="place-{{index}}" data-index="{{index}}" bindtap="choose">
+              <view class="number">{{index+1}}</view>
+              <view class="place-copy">
+                <view class="place-name">{{item.name}}</view>
+                <view class="facts" wx:if="{{item.detail}}">{{item.detail}}</view>
+                <view class="muted" wx:if="{{item.address}}">{{item.address}}</view>
+              </view>
+              <image class="chevron" src="/assets/chevron.svg" />
+            </button>
+          </view>
+          <view wx:if="{{summary && !route}}" class="bubble">{{summary}}</view>
+          <block wx:if="{{route}}">
+            <view class="result">
+              <view class="band-head">
+                <image class="route-icon" src="/assets/advice-route.svg" />
+                <view class="route-title">
+                  <view class="heading">路线规划</view>
+                  <view class="itinerary">{{origin}} → {{route.stops[route.stops.length - 1].name}}</view>
+                </view>
+              </view>
+              <view class="summary">{{summary}}</view>
+              <view wx:for="{{route.stops}}" wx:key="key" class="stop">
+                <view wx:if="{{route.stops.length > 1}}" class="place-name">{{index+1}}. {{item.name}}</view>
+                <view class="actions">
+                  <button class="primary nav" bindtap="navigate" data-index="{{index}}">
+                    <image src="/assets/navigation.svg" />地图导航
+                  </button>
+                  <button wx:if="{{route.links.length > 1}}" class="secondary" bindtap="copyLink" data-index="{{index}}">复制本段高德链接</button>
+                  <button wx:elif="{{route.stops.length === 1}}" class="secondary" bindtap="copyLink" data-index="0">复制高德链接</button>
+                </view>
+              </view>
+              <button wx:if="{{route.stops.length === 2}}" class="secondary full" bindtap="copyLink" data-index="0">复制含途经点的高德链接</button>
+              <view class="muted">微信导航以手机位置为起点，地图可能重新算路。</view>
+            </view>
+            <view class="advice" wx:if="{{cards.length}}">
+              <view class="band-head">
+                <view class="owl light" aria-hidden="true"><image src="/assets/campus-owl.png" /></view>
+                <view class="heading">管家建议</view>
+              </view>
+              <view class="card" wx:for="{{cards}}" wx:key="suggestion_id">
+                <view class="advice-title">
+                  <image src="/assets/advice-{{item.icon}}.svg" />
+                  <view class="place-name">{{item.title}}</view>
+                </view>
+                <view class="content">{{item.content}}</view>
+                <view class="facts" wx:if="{{item.answer}}">{{item.answer}}</view>
+                <view wx:else class="feedback">
+                  <button disabled="{{item.saving}}" bindtap="feedback" data-index="{{index}}" data-action="accept"><image src="/assets/accept.svg" />采纳</button>
+                  <button disabled="{{item.saving}}" bindtap="feedback" data-index="{{index}}" data-action="dismiss">不感兴趣</button>
+                </view>
+              </view>
+            </view>
+          </block>
+        </view>
+        <view id="ideas" class="ideas" wx:if="{{ideasOpen || (!messages.length && !prompt && !busy && !error)}}">
+          <view class="section-head">
+            <view class="heading"><image src="/assets/compass.svg" />今日出行灵感</view>
+            <button class="rotate" bindtap="moreIdeas"><image src="/assets/rotate.svg" />换一组</button>
+          </view>
+          <view class="idea-list">
+            <button class="idea tone-{{item.icon}}" wx:for="{{today.picks}}" wx:key="title" bindtap="chooseActivity" data-title="{{item.title}}">
+              <view class="idea-art">
+                <image class="illustration" src="/assets/{{item.icon}}.svg" />
+                <image class="chevron" src="/assets/chevron.svg" />
+              </view>
+              <view class="place-name">{{item.name}}</view>
+              <view wx:if="{{showNotes}}" class="idea-note">{{item.note}}</view>
+            </button>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="compose">
+      <button class="tool-icon ideas-toggle {{ideasOpen ? 'on' : ''}}" wx:if="{{messages.length || prompt || error}}"
+        aria-label="出行灵感" bindtap="toggleIdeas" disabled="{{!!busy}}"><image src="/assets/ideas.svg" /></button>
+      <textarea class="draft" maxlength="500" value="{{draft}}" disabled="{{!!busy}}" auto-height="true"
+        bindinput="editQuery" bindconfirm="send" confirm-type="send" confirm-hold="{{false}}"
+        adjust-position="{{false}}" bindkeyboardheightchange="keyboardChanged"
+        placeholder="{{waitingOrigin ? '从哪里出发？输入地名' : '想去哪儿？比如我想去徒步'}}" placeholder-class="hint" />
+      <button class="send" bindtap="send" disabled="{{!!busy || !draft}}" aria-label="发送">
+        <image src="/assets/send.svg" />
+      </button>
+    </view>
+  </view>
+</view>

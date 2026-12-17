@@ -1,0 +1,14 @@
+{
+  "pages": ["pages/trip/trip"],
+  "window": {
+    "navigationBarTitleText": "MapAgent 出行管家",
+    "navigationBarBackgroundColor": "#e5f6fc",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f9f9"
+  },
+  "permission": {
+    "scope.userLocation": { "desc": "点击定位时，用当前位置作为出发地，查询附近地点和路线" }
+  },
+  "requiredPrivateInfos": ["getLocation"],
+  "style": "v2"
+}

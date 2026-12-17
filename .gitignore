@@ -1,0 +1,39 @@
+__pycache__/
+.pytest_cache/
+runtime/local_settings.json
+runtime/user_profiles.json
+runtime/*.log
+runtime/*.pid
+runtime/tunnel_dependencies/
+output/
+miniprogram/project.private.config.json
+.agents/
+
+# 日志文件
+*.log
+
+# git 历史备份（临时）
+.git_backup_*/
+
+# 个人隐私文件（简历/面试笔记），禁止提交
+resume*.pdf
+resume*.docx
+resume*_text.txt
+interview_notes*
+interview_render/
+update_interview_doc.py
+
+# 大文件/二进制资源，不纳入版本控制
+*.mp4
+*.pptx
+*.pdf
+*.docx
+tools/
+.playwright-cli/
+
+# 实验版代码副本（与根目录正式代码重复）
+MapAgent-experiment/
+
+# 大创训练数据（体量大）
+大创/训练集数据.json
+大创/验证集数据.json

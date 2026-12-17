@@ -1,0 +1,8 @@
+{
+  "AMAP_API_KEY": "填写高德Web服务Key",
+  "AMAP_JS_API_KEY": "填写高德JS API Key",
+  "AMAP_SECURITY_JS_CODE": "填写JS安全密钥（如启用）",
+  "MAP_AGENT_LLM_BASE_URL": "http://127.0.0.1:8008/v1",
+  "MAP_AGENT_LLM_MODEL": "llama3_cot_v2",
+  "MAP_AGENT_LLM_TIMEOUT": 18
+}
